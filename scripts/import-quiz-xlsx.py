@@ -54,12 +54,19 @@ FALLBACK_DECK = ("quiz-sonota", "クイズ: その他")
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
+# 「No」が無い行は問題文から id を作るので、問題文を直すと id が変わり学習進捗が切れる。
+# それを防ぐため「直した後の id → 元の id」を記録しておき、元の id で出力する（2026-11-27）
+ID_ALIASES: dict[str, str] = json.loads(
+    (Path(__file__).resolve().parent / "quiz-id-aliases.json").read_text(encoding="utf-8")
+)
+
 
 def card_id(serial, question: str) -> str:
     # 静的な通し番号があればそれを使い、無ければ問題文から不変の id を作る
     if isinstance(serial, int) and serial > 0:
         return f"{serial:05d}"
-    return "h" + hashlib.sha1(question.encode("utf-8")).hexdigest()[:10]
+    hashed = "h" + hashlib.sha1(question.encode("utf-8")).hexdigest()[:10]
+    return ID_ALIASES.get(hashed, hashed)
 
 
 def main() -> int:
